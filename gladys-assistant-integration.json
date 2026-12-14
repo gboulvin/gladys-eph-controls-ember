@@ -3,177 +3,452 @@
   "type": "device",
   "name": "EPH Controls Ember",
   "description": {
-    "en": "EPH Controls Ember thermostats: temperature, setpoint, mode, scheduling",
-    "fr": "Intégration EPH Controls Ember pour Gladys Assistant.",
-    "de": "EPH Controls Ember-Integration für Gladys Assistant.",
-    "es": "Integración de EPH Controls Ember para Gladys Assistant."
+    "en": "EPH Ember thermostats: temperature, setpoint, mode and boost",
+    "fr": "Thermostats EPH Ember : température, consigne, mode et boost",
+    "de": "EPH-Ember-Thermostate: Temperatur, Sollwert, Modus und Zeitplan",
+    "es": "Termostatos EPH Ember: temperatura, consigna, modo y programa"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-eph-controls-ember:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-eph-controls-ember/main/cover.png",
   "categories": ["climate"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Ember account",
+        "fr": "Compte Ember",
+        "de": "Ember-Konto",
+        "es": "Cuenta Ember"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Use the account of the EPH Ember mobile app. The thermostats are reached through the Ember cloud: there is no local API.",
+        "fr": "Utilisez le compte de l'application mobile EPH Ember. Les thermostats sont joints via le cloud Ember : il n'existe pas d'API locale.",
+        "de": "Verwenden Sie das Konto der EPH-Ember-App. Die Thermostate werden über die Ember-Cloud erreicht: Es gibt keine lokale API.",
+        "es": "Usa la cuenta de la app móvil EPH Ember. Los termostatos se alcanzan por la nube de Ember: no hay API local."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.home-assistant.io/integrations/ephember/",
+          "label": {
+            "en": "Home Assistant documentation",
+            "fr": "Documentation Home Assistant",
+            "de": "Home-Assistant-Dokumentation",
+            "es": "Documentación de Home Assistant"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "placeholder": {
+        "en": "name@example.com",
+        "fr": "nom@exemple.fr",
+        "de": "name@beispiel.de",
+        "es": "nombre@ejemplo.es"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": ""
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the zones are read, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture des zones, en secondes (une minute minimum).",
+        "de": "Wie oft die Zonen gelesen werden, in Sekunden (mindestens eine Minute).",
+        "es": "Frecuencia de lectura de las zonas, en segundos (mínimo un minuto)."
       },
       "required": false,
-      "default": 300,
+      "default": 120,
       "min": 60,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the Ember connection",
+        "fr": "Tester la connexion Ember",
+        "de": "Ember-Verbindung testen",
+        "es": "Probar la conexión con Ember"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "target_reached",
+      "label": {
+        "en": "Setpoint reached",
+        "fr": "Consigne atteinte",
+        "de": "Sollwert erreicht",
+        "es": "Consigna alcanzada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A zone has just reached its setpoint temperature.",
+        "fr": "Une zone vient d'atteindre sa température de consigne.",
+        "de": "Eine Zone hat gerade ihre Solltemperatur erreicht.",
+        "es": "Una zona acaba de alcanzar su temperatura de consigna."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Zone",
+            "fr": "Zone",
+            "de": "Zone",
+            "es": "Zona"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "zone",
+          "type": "string",
+          "label": {
+            "en": "Zone name",
+            "fr": "Nom de la zone",
+            "de": "Zonenname",
+            "es": "Nombre de la zona"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature",
+            "fr": "Température",
+            "de": "Temperatur",
+            "es": "Temperatura"
+          }
         },
         {
           "key": "target",
+          "type": "number",
+          "label": {
+            "en": "Setpoint",
+            "fr": "Consigne",
+            "de": "Sollwert",
+            "es": "Consigna"
+          }
+        }
+      ]
+    },
+    {
+      "key": "mode_changed",
+      "label": {
+        "en": "Mode changed",
+        "fr": "Mode modifié",
+        "de": "Modus geändert",
+        "es": "Modo modificado"
+      },
+      "description": {
+        "en": "A zone switched mode (schedule, all day, on or off).",
+        "fr": "Une zone a changé de mode (programme, journée, marche ou arrêt).",
+        "de": "Eine Zone hat den Modus gewechselt (Zeitplan, ganztägig, ein oder aus).",
+        "es": "Una zona cambió de modo (programa, todo el día, encendido o apagado)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Zone",
+            "fr": "Zone",
+            "de": "Zone",
+            "es": "Zona"
+          }
+        },
+        {
+          "key": "mode",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New mode",
+            "fr": "Nouveau mode",
+            "de": "Neuer Modus",
+            "es": "Nuevo modo"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "schedule",
+              "label": {
+                "en": "Schedule",
+                "fr": "Programme",
+                "de": "Zeitplan",
+                "es": "Programa"
+              }
+            },
+            {
+              "value": "all_day",
+              "label": {
+                "en": "All day",
+                "fr": "Journée",
+                "de": "Ganztägig",
+                "es": "Todo el día"
+              }
+            },
+            {
+              "value": "on",
+              "label": {
+                "en": "On",
+                "fr": "Marche",
+                "de": "Ein",
+                "es": "Encendido"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Arrêt",
+                "de": "Aus",
+                "es": "Apagado"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "zone",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Zone name",
+            "fr": "Nom de la zone",
+            "de": "Zonenname",
+            "es": "Nombre de la zona"
+          }
+        },
+        {
+          "key": "mode",
+          "type": "string",
+          "label": {
+            "en": "New mode",
+            "fr": "Nouveau mode",
+            "de": "Neuer Modus",
+            "es": "Nuevo modo"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "set_boost",
+      "label": {
+        "en": "Boost a zone",
+        "fr": "Forcer le chauffage d'une zone",
+        "de": "Zone verstärkt heizen",
+        "es": "Forzar la calefacción de una zona"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Heat a zone for 1 to 3 hours, optionally at a given temperature.",
+        "fr": "Chauffe une zone pendant 1 à 3 heures, à une température au choix.",
+        "de": "Heizt eine Zone 1 bis 3 Stunden, optional mit Zieltemperatur.",
+        "es": "Calienta una zona de 1 a 3 horas, con una temperatura opcional."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Zone",
+            "fr": "Zone",
+            "de": "Zone",
+            "es": "Zona"
+          },
+          "required": true
+        },
+        {
+          "key": "hours",
+          "type": "select",
+          "label": {
+            "en": "Duration",
+            "fr": "Durée",
+            "de": "Dauer",
+            "es": "Duración"
+          },
+          "required": true,
+          "default": "1",
+          "options": [
+            {
+              "value": "1",
+              "label": {
+                "en": "1 hour",
+                "fr": "1 heure",
+                "de": "1 Stunde",
+                "es": "1 hora"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "en": "2 hours",
+                "fr": "2 heures",
+                "de": "2 Stunden",
+                "es": "2 horas"
+              }
+            },
+            {
+              "value": "3",
+              "label": {
+                "en": "3 hours",
+                "fr": "3 heures",
+                "de": "3 Stunden",
+                "es": "3 horas"
+              }
+            }
+          ]
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature (°C)",
+            "fr": "Température (°C)",
+            "de": "Temperatur (°C)",
+            "es": "Temperatura (°C)"
+          },
+          "required": false,
+          "min": 5,
+          "max": 32
+        }
+      ],
+      "outputs": [
+        {
+          "key": "boosted",
+          "type": "boolean",
+          "label": {
+            "en": "Boost started",
+            "fr": "Boost lancé",
+            "de": "Boost gestartet",
+            "es": "Boost iniciado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cancel_boost",
+      "label": {
+        "en": "Cancel the boost of a zone",
+        "fr": "Annuler le boost d'une zone",
+        "de": "Boost einer Zone beenden",
+        "es": "Cancelar el boost de una zona"
+      },
+      "description": {
+        "en": "Stop the boost of a zone and go back to its mode.",
+        "fr": "Arrête le boost d'une zone et revient à son mode.",
+        "de": "Beendet den Boost einer Zone und kehrt zum Modus zurück.",
+        "es": "Detiene el boost de una zona y vuelve a su modo."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Zone",
+            "fr": "Zone",
+            "de": "Zone",
+            "es": "Zona"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "cancelled",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Boost cancelled",
+            "fr": "Boost annulé",
+            "de": "Boost beendet",
+            "es": "Boost cancelado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_zones",
+      "label": {
+        "en": "Refresh the zones",
+        "fr": "Rafraîchir les zones",
+        "de": "Zonen aktualisieren",
+        "es": "Actualizar las zonas"
+      },
+      "description": {
+        "en": "Read the zones from the Ember cloud right now.",
+        "fr": "Lit les zones depuis le cloud Ember immédiatement.",
+        "de": "Liest die Zonen sofort aus der Ember-Cloud.",
+        "es": "Lee las zonas de la nube Ember ahora mismo."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "zones",
+          "type": "number",
+          "label": {
+            "en": "Zones found",
+            "fr": "Zones trouvées",
+            "de": "Gefundene Zonen",
+            "es": "Zonas encontradas"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "zones_status",
+      "label": {
+        "en": "Ember zones",
+        "fr": "Zones Ember",
+        "de": "Ember-Zonen",
+        "es": "Zonas Ember"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Temperature, mode and boiler state of each zone, with a refresh button.",
+        "fr": "Température, mode et chaudière de chaque zone, avec un bouton de rafraîchissement.",
+        "de": "Temperatur, Modus und Kesselstatus jeder Zone, mit Aktualisieren-Schaltfläche.",
+        "es": "Temperatura, modo y caldera de cada zona, con un botón de actualización."
+      },
+      "icon": "thermometer",
+      "action_timeout_seconds": 30
     }
   ]
 }

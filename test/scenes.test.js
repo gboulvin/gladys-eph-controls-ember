@@ -1,93 +1,69 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { DEVICE_BLUEPRINTS } from '../src/devices/index.js';
-import { MOTION_DETECTED_TRIGGER, motionSensor } from '../src/devices/motionSensor.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
-import { normalizeConfig } from '../src/config.js';
+import { ACTIONS } from '../src/actions.js';
+import { createService, rawZone } from './helpers.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
 );
-const config = normalizeConfig();
+const outputsOf = (key) =>
+  manifest.scene_actions.find((a) => a.key === key).outputs.map((o) => o.key);
 
-const declarationOf = (list, key) => manifest[list].find((entry) => entry.key === key);
-const keysOf = (list) => (list ?? []).map((entry) => entry.key);
-const deviceIdOf = (gladys, key) =>
-  DEVICE_BLUEPRINTS.find((bp) => bp.key === key).deviceExternalId(gladys);
-
-// Let the async interval callback run to completion.
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
-test('the motion sensor fires one motion_detected event per detection, none on the clear', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'one detection, one event');
-    assert.equal(gladys.fake.sceneEvents[0].key, MOTION_DETECTED_TRIGGER);
-    assert.equal(gladys.fake.states.at(-1).state, 1, 'the state is still published');
-
-    t.mock.timers.tick(10_000);
-    await flush();
-    assert.equal(gladys.fake.states.at(-1).state, 0, 'the detection is cleared');
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'the clear fires no event');
-  } finally {
-    stopPush();
-  }
+test('set_boost starts a boost on the chosen zone and returns the declared outputs', async () => {
+  const { gladys, service, state } = await createService([rawZone()]);
+  await service.refresh();
+  const device = gladys.externalIds('thermostat', 'AA:BB:CC:01').device;
+  const outputs = await SCENE_ACTIONS.set_boost(service, {
+    fields: { device, hours: '2', temperature: 24 },
+  });
+  assert.deepEqual(state.calls, [['boost', 'AA:BB:CC:01', 2, 24]]);
+  assert.deepEqual(Object.keys(outputs), outputsOf('set_boost'));
+  service.stop();
 });
 
-test('motion_detected data only carries keys the trigger declares', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-  } finally {
-    stopPush();
-  }
-  const [{ data }] = gladys.fake.sceneEvents;
-  const trigger = declarationOf('scene_triggers', MOTION_DETECTED_TRIGGER);
-  // The core keeps the `fields` keys (filters) and the `variables` keys
-  // (exposed to the scene): any other key would be silently dropped.
-  const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
-  for (const [key, value] of Object.entries(data)) {
-    assert.ok(declared.includes(key), `data.${key} is not declared, the core would drop it`);
-    assert.ok(value === null || typeof value !== 'object', `data.${key} must be a primitive`);
-  }
-  // A `"source": "devices"` filter stores a device external_id.
-  assert.equal(data.device, deviceIdOf(gladys, 'motion-sensor'));
-  const targets = trigger.fields.find((field) => field.key === 'target').options;
-  assert.ok(
-    targets.some((option) => option.value === data.target),
-    `data.target "${data.target}" must be one of the filter options`,
+test('set_boost refuses a duration out of range, and an unknown zone', async () => {
+  const { gladys, service } = await createService([rawZone()]);
+  await service.refresh();
+  const device = gladys.externalIds('thermostat', 'AA:BB:CC:01').device;
+  await assert.rejects(
+    SCENE_ACTIONS.set_boost(service, { fields: { device, hours: '5' } }),
+    /1, 2 or 3/,
+  );
+  await assert.rejects(
+    SCENE_ACTIONS.set_boost(service, { fields: { device: 'nope', hours: '1' } }),
+    /Unknown/,
   );
 });
 
-test('identify_device signals the chosen device and returns the declared outputs', async () => {
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'light') },
-    config,
-  });
-  assert.deepEqual(outputs, { signalled: true });
-  const declared = keysOf(declarationOf('scene_actions', 'identify_device').outputs);
-  for (const key of Object.keys(outputs)) {
-    assert.ok(declared.includes(key), `output "${key}" is not declared, the core would drop it`);
+test('cancel_boost sends zero hours', async () => {
+  const { gladys, service, state } = await createService([rawZone()]);
+  await service.refresh();
+  const device = gladys.externalIds('thermostat', 'AA:BB:CC:01').device;
+  const outputs = await SCENE_ACTIONS.cancel_boost(service, { fields: { device } });
+  assert.deepEqual(state.calls, [['boost', 'AA:BB:CC:01', 0, undefined]]);
+  assert.deepEqual(Object.keys(outputs), outputsOf('cancel_boost'));
+  service.stop();
+});
+
+test('refresh_zones reads the zones and counts them', async () => {
+  const { service } = await createService([rawZone(), rawZone({ mac: 'AA:BB:CC:02' })]);
+  const outputs = await SCENE_ACTIONS.refresh_zones(service, { fields: {} });
+  assert.deepEqual(outputs, { zones: 2 });
+  assert.deepEqual(Object.keys(outputs), outputsOf('refresh_zones'));
+});
+
+test('test_connection counts the zones, in four languages', async () => {
+  const { service } = await createService([rawZone()]);
+  const message = await ACTIONS.test_connection(service);
+  for (const lang of ['en', 'fr', 'de', 'es']) {
+    assert.match(message[lang], /1/);
   }
 });
 
-test('identify_device reports a device that cannot signal itself through its output', async () => {
-  // Not a failure: a scene action is never a condition, the scene author
-  // gates the following actions on the output instead.
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'weather-station') },
-    config,
-  });
-  assert.deepEqual(outputs, { signalled: false });
+test('test_connection asks for the account when it is missing', async () => {
+  const { service } = await createService([]);
+  await service.configure({ email: '', password: '', poll_frequency: 120 });
+  assert.ok((await ACTIONS.test_connection(service)).en);
 });

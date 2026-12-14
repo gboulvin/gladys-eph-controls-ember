@@ -1,41 +1,39 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
-//
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// Scene actions (manifest `scene_actions`), keyed by the manifest key and
+// registered by index.js with `gladys.onSceneAction`. Fields arrive resolved;
+// the returned object carries the declared `outputs` (scalars only). Scene
+// TRIGGERS are fired by the zone service (src/zones.js).
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
 
 const logger = createLogger({ name: 'scenes' });
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  // Heat a zone for 1 to 3 hours, optionally at a given temperature.
+  async set_boost(zones, { fields }) {
+    logger.info(`Scene action set_boost <- ${fields.device}`);
+    const hours = Number(fields.hours);
+    if (![1, 2, 3].includes(hours)) {
+      throw new Error(`Boost duration must be 1, 2 or 3 hours, got ${fields.hours}`);
+    }
+    const temperature =
+      fields.temperature === undefined || fields.temperature === ''
+        ? undefined
+        : fields.temperature;
+    await zones.boost(fields.device, hours, temperature);
+    return { boosted: true };
+  },
+
+  async cancel_boost(zones, { fields }) {
+    logger.info(`Scene action cancel_boost <- ${fields.device}`);
+    await zones.boost(fields.device, 0);
+    return { cancelled: true };
+  },
+
+  async refresh_zones(zones) {
+    logger.info('Scene action refresh_zones');
+    const list = await zones.refresh();
+    return { zones: list.length };
   },
 };

@@ -12,6 +12,13 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the EPH Controls Ember integration, created from the Gladys JavaScript template.
+- EPH Controls Ember integration: one thermostat per Ember zone (temperature, adjustable setpoint, mode, boiler state), read from the Ember cloud (HTTPS) and controlled over MQTT, after `pyephember`. Cloud only: EPH has no local API.
+- Scene triggers `target_reached` and `mode_changed`; scene actions `set_boost`, `cancel_boost` and `refresh_zones`; dashboard widget `zones_status`.
+- Manifest, widget and messages in English, French, German and Spanish; documentation in the four languages; new cover.
+- Runtime dependency `mqtt`, for the commands.
+
+### Removed
+
+- The template demo devices, the Open-Meteo weather example and their tests.
 
 [Unreleased]: https://github.com/gboulvin/gladys-eph-controls-ember/commits/main
