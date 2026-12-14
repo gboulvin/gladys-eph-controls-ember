@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
 ### Added
 
 - EPH Controls Ember integration: one thermostat per Ember zone (temperature, adjustable setpoint, mode, boiler state), read from the Ember cloud (HTTPS) and controlled over MQTT, after `pyephember`. Cloud only: EPH has no local API.
@@ -21,4 +23,5 @@ the notes of the version's GitHub Release.
 
 - The template demo devices, the Open-Meteo weather example and their tests.
 
-[Unreleased]: https://github.com/gboulvin/gladys-eph-controls-ember/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-eph-controls-ember/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-eph-controls-ember/releases/tag/v1.1.0

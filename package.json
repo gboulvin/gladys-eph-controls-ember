@@ -1,6 +1,6 @@
 {
   "name": "gladys-eph-controls-ember",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "EPH Controls Ember thermostats for Gladys Assistant: temperature, setpoint, mode and boost.",
   "type": "module",
