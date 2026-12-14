@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b2a41"/>
+      <stop offset="1" stop-color="#324a5f"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#e8541e"/>
+      <stop offset="1" stop-color="#ffb347"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <circle cx="400" cy="195" r="112" fill="#0f1b2d" stroke="#f26b21" stroke-width="10"/>
+  <circle cx="400" cy="195" r="88" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="3" stroke-dasharray="3 9"/>
+  <path d="M400 118 C 440 160 452 182 440 214 C 432 238 412 250 400 250 C 380 250 358 236 358 210 C 358 186 380 176 386 150 C 392 158 396 164 400 118 Z" fill="url(#flame)"/>
+  <path d="M400 190 C 418 212 424 224 414 238 C 410 244 404 246 400 246 C 392 246 384 240 384 230 C 384 218 394 212 400 190 Z" fill="#fff3c4"/>
+  <text x="400" y="395" font-family="DejaVu Sans, Arial, sans-serif" font-size="68" font-weight="bold" fill="#ffffff" text-anchor="middle">EPH Controls</text>
+  <text x="400" y="465" font-family="DejaVu Sans, Arial, sans-serif" font-size="68" font-weight="bold" fill="#f26b21" text-anchor="middle">Ember</text>
+</svg>

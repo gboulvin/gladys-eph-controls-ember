@@ -1,6 +1,4 @@
-# EPH Controls Ember
-
-EPH Controls Ember-Integration für Gladys Assistant.
+EPH-Controls-Ember-Thermostate: Temperatur, Sollwert, Modus und Boost.
 
 ## Installation
 
@@ -10,12 +8,20 @@ EPH Controls Ember-Integration für Gladys Assistant.
 
 ## Konfiguration
 
-Öffnen Sie den Reiter **Konfiguration** der Integration und füllen Sie die angeforderten Felder aus. Jedes Feld wird direkt auf dem Bildschirm erklärt. Speichern Sie: Die Integration verbindet sich und zeigt ihren Status an.
+Geben Sie **E-Mail** und **Passwort** Ihres Kontos der EPH-Ember-App ein und speichern Sie. Mit **Ember-Verbindung testen** prüfen Sie die Angaben. Das Aktualisierungsintervall beträgt standardmäßig 2 Minuten (mindestens 1 Minute).
+
+Die Thermostate werden über die Ember-Cloud (Topband) erreicht: EPH bietet keine lokale API, daher braucht die Integration Internet. Nur das erste Zuhause des Kontos wird gelesen.
 
 ## Verwendung
 
-Die von der Integration gefundenen Geräte erscheinen in Gladys. Sie können sie zu Ihren Dashboards hinzufügen und in Ihren Szenen verwenden.
+Öffnen Sie den Reiter **Erkennung**: Jede Ember-Zone ist ein Thermostat mit Temperatur, Sollwert (einstellbar, 5 bis 32 °C), Modus (0 Zeitplan, 1 ganztägig, 2 ein, 3 aus) und Kesselstatus.
+
+### Szenen und Dashboards
+
+- Auslöser: **Sollwert erreicht** (eine Zone hat ihren Sollwert gerade erreicht) und **Modus geändert**.
+- Szenenaktionen: **Zone verstärkt heizen** (1 bis 3 Stunden, optionale Temperatur), **Boost einer Zone beenden**, **Zonen aktualisieren**.
+- Widget **Ember-Zonen**: Temperatur, Modus und Kesselstatus jeder Zone, mit Aktualisieren-Schaltfläche.
 
 ## Hilfe
 
-Eine Frage oder ein Problem? Fragen Sie im [Forum der Gladys-Community](https://community.gladysassistant.com) oder eröffnen Sie ein Issue im [GitHub-Repository](https://github.com/gboulvin/gladys-eph-controls-ember/issues).
+Eine Frage oder ein Problem? Fragen Sie im [Gladys-Community-Forum](https://community.gladysassistant.com) oder eröffnen Sie ein Issue im [GitHub-Repository](https://github.com/gboulvin/gladys-eph-controls-ember/issues).
